@@ -16,7 +16,6 @@ body{margin:0;font:15px/1.4 system-ui,sans-serif;background:#f4f4f2;color:#222;m
 #tabs button{flex:1;background:none;border:0;color:#bbb;padding:12px 8px;white-space:nowrap;font-size:14px}
 #tabs button.on{color:#fff;border-bottom:3px solid #4caf50}
 #view{padding:10px;min-height:70vh}
-#form{scroll-margin-top:60px}
 .card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px #0002}
 .meal{border-top:1px solid #eee;padding:8px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
@@ -39,11 +38,25 @@ tr.got td:first-child{opacity:1;text-decoration:none}
 .ir{background:#fafafa;box-shadow:none;border:1px solid #e5e5e5;padding:8px}
 .hint{color:#2e7d32;margin-top:4px}
 .btns{display:flex;gap:6px;flex-shrink:0}
+/* шторки */
+.acc-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:16px;padding:4px 0}
+.chev{transition:transform .3s}
+.acc.open .chev{transform:rotate(180deg)}
+.acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.acc.open .acc-body{grid-template-rows:1fr}
+.acc-in{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .3s}
+.acc.open .acc-in{visibility:visible;transition-delay:0s}
+/* окно добавления/правки */
+#modal .ov{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#f4f4f2;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 12px calc(16px + env(safe-area-inset-bottom));animation:up .25s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sh{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-12px;margin:-12px -12px 8px;padding:12px;background:#f4f4f2;z-index:1}
 </style>
 </head>
 <body>
 <div id="tabs"></div>
 <div id="view"></div>
+<div id="modal"></div>
 <script>
 // ---------- PWA: иконки и манифест создаются на лету ----------
 function mkIcon(s){
@@ -79,33 +92,33 @@ function mkIcon(s){
 })();
 
 // ---------- данные ----------
-// [id, название, ед. (g/ml/pcs), размер упаковки (ориентир Tesco), ккал на 1 ед.]
+// [id, название, ед. (g/ml/pcs), размер упаковки (ориентир Tesco)]
 const BI=[
-['oats','Овсяные хлопья','g',1000,3.7],['milk','Молоко','ml',1136,.47],['eggs','Яйца','pcs',6,70],
-['bread','Хлеб','g',800,2.4],['butter','Сливочное масло','g',250,7.4],['cheese','Сыр чеддер','g',350,4.1],
-['tomato','Помидоры','g',500,.18],['cucumber','Огурец','pcs',1,45],['yogurt','Греческий йогурт','g',500,.97],
-['banana','Бананы','pcs',5,90],['apple','Яблоки','pcs',6,80],['honey','Мёд','g',340,3],
-['chicken','Куриное филе','g',650,1.1],['rice','Рис','g',1000,3.6],['pasta','Паста','g',500,3.5],
-['potato','Картофель','g',2500,.77],['onion','Лук','g',1000,.4],['oil','Оливковое масло','ml',500,8.8],
-['beef','Говяжий фарш','g',500,2.5],['passata','Пассата','g',500,.3],['salmon','Лосось','g',240,2],
-['broccoli','Брокколи','g',350,.34],['carrot','Морковь','g',1000,.4],['cream','Сливки','ml',300,3.4],
-['bacon','Бекон','g',240,2.7],['spinach','Шпинат','g',240,.23],['lentils','Красная чечевица','g',500,3.5],
-['cod','Треска','g',360,.82],['mushroom','Грибы','g',300,.22],['cottage','Творог','g',300,.98],
-['pepper','Болгарский перец','pcs',3,35],['beans','Фасоль консервированная','g',400,.85],
-['granola','Гранола','g',500,4.2],['berries','Ягоды (клубника/черника)','g',150,.45],
-['flour','Мука пшеничная','g',1500,3.5],['jam','Джем','g',340,2.5],['avocado','Авокадо','pcs',2,230],
-['pbutter','Арахисовая паста','g',340,6],['ham','Ветчина','g',200,1.1],['smsalmon','Копчёный лосось','g',120,1.8],
-['creamch','Сливочный сыр','g',200,2.5],['zucchini','Цукини','pcs',3,35],['feta','Сыр фета','g',200,2.64],
-['tuna','Тунец консервированный','g',145,1.1],['lettuce','Салатные листья','g',150,.15],
-['olives','Оливки','g',150,1.4],['tortilla','Тортильи','pcs',8,130],['hummus','Хумус','g',200,2.9],
-['squash','Тыква','g',900,.45],['peas','Зелёный горошек (заморозка)','g',900,.8],
-['chickpeas','Нут консервированный','g',400,1.2],['corn','Кукуруза консервированная','g',340,.8],
-['cauli','Цветная капуста','g',600,.25],['lasagne','Листы лазаньи','g',250,3.5],
-['pork','Свиные стейки','g',400,1.4],['gbeans','Стручковая фасоль','g',200,.3],
-['sausage','Колбаски свиные','g',450,2.9],['turkey','Фарш индейки','g',500,1.2],
-['prawns','Креветки','g',200,.9],['parmesan','Пармезан','g',100,4.3],['gnocchi','Ньокки','g',500,1.5],
-['couscous','Кускус','g',500,3.6],['aubergine','Баклажан','pcs',1,70],['mozzarella','Моцарелла','g',125,2.4]
-].map(([id,n,u,p,k])=>({id,n,u,p,k}));
+['oats','Овсяные хлопья','g',1000],['milk','Молоко','ml',1136],['eggs','Яйца','pcs',6],
+['bread','Хлеб','g',800],['butter','Сливочное масло','g',250],['cheese','Сыр чеддер','g',350],
+['tomato','Помидоры','g',500],['cucumber','Огурец','pcs',1],['yogurt','Греческий йогурт','g',500],
+['banana','Бананы','pcs',5],['apple','Яблоки','pcs',6],['honey','Мёд','g',340],
+['chicken','Куриное филе','g',650],['rice','Рис','g',1000],['pasta','Паста','g',500],
+['potato','Картофель','g',2500],['onion','Лук','g',1000],['oil','Оливковое масло','ml',500],
+['beef','Говяжий фарш','g',500],['passata','Пассата','g',500],['salmon','Лосось','g',240],
+['broccoli','Брокколи','g',350],['carrot','Морковь','g',1000],['cream','Сливки','ml',300],
+['bacon','Бекон','g',240],['spinach','Шпинат','g',240],['lentils','Красная чечевица','g',500],
+['cod','Треска','g',360],['mushroom','Грибы','g',300],['cottage','Творог','g',300],
+['pepper','Болгарский перец','pcs',3],['beans','Фасоль консервированная','g',400],
+['granola','Гранола','g',500],['berries','Ягоды (клубника/черника)','g',150],
+['flour','Мука пшеничная','g',1500],['jam','Джем','g',340],['avocado','Авокадо','pcs',2],
+['pbutter','Арахисовая паста','g',340],['ham','Ветчина','g',200],['smsalmon','Копчёный лосось','g',120],
+['creamch','Сливочный сыр','g',200],['zucchini','Цукини','pcs',3],['feta','Сыр фета','g',200],
+['tuna','Тунец консервированный','g',145],['lettuce','Салатные листья','g',150],
+['olives','Оливки','g',150],['tortilla','Тортильи','pcs',8],['hummus','Хумус','g',200],
+['squash','Тыква','g',900],['peas','Зелёный горошек (заморозка)','g',900],
+['chickpeas','Нут консервированный','g',400],['corn','Кукуруза консервированная','g',340],
+['cauli','Цветная капуста','g',600],['lasagne','Листы лазаньи','g',250],
+['pork','Свиные стейки','g',400],['gbeans','Стручковая фасоль','g',200],
+['sausage','Колбаски свиные','g',450],['turkey','Фарш индейки','g',500],
+['prawns','Креветки','g',200],['parmesan','Пармезан','g',100],['gnocchi','Ньокки','g',500],
+['couscous','Кускус','g',500],['aubergine','Баклажан','pcs',1],['mozzarella','Моцарелла','g',125]
+].map(([id,n,u,p])=>({id,n,u,p}));
 
 // цена упаковки в £ (оценка Tesco UK 2026; часть позиций сверена с источниками, остальное ориентир)
 const PR={
@@ -186,14 +199,14 @@ const BD=[
 {id:'d60',c:'d',n:'Запечённые баклажаны с фаршем и моцареллой',i:{aubergine:1,beef:100,passata:100,mozzarella:50,onion:30,oil:5}}
 ];
 const NAMES={b:'Завтрак',l:'Ланч + чай',d:'Ужин'};
-const SHARE={b:.3,l:.2,d:.5};
 const U={g:'г',ml:'мл',pcs:'шт'};
 
 // ---------- состояние ----------
 const KEY='menu_app_v1';
 // ed: правки встроенных блюд {id:{c,n,i}}; got: отметки «в корзине» {id:1}
-const DEF=()=>({kcal:2000,cont:true,ci:[],cd:[],ed:{},got:{},off:[],del:[],delI:[],packs:{},prices:{},pantry:{},menu:null,applied:false,backup:null,snap:null});
+const DEF=()=>({ci:[],cd:[],ed:{},got:{},off:[],del:[],delI:[],packs:{},prices:{},pantry:{},menu:null,applied:false,backup:null,snap:null});
 let S=Object.assign(DEF(),JSON.parse(localStorage.getItem(KEY)||'{}'));
+delete S.kcal;delete S.cont; // подсчёт ккал убран
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 // сортировка по названию (А-Я)
 const byName=(a,b)=>a.n.localeCompare(b.n,'ru',{sensitivity:'base'});
@@ -211,7 +224,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(v,u)=>(Math.round(v*10)/10)+' '+U[u];
 const gbp=v=>'£'+(Math.round(v*100)/100).toFixed(2);
-let tab='menu',editing=null;
+// порций на приём: 2 человека, на ужин +1 в контейнер
+const PORT=c=>c==='d'?3:2;
+let tab='menu',editing=null,openAcc={};
 
 // отмена применения при изменении меню
 function touch(){
@@ -221,7 +236,7 @@ function touch(){
 
 // ---------- резервная копия: скачать / загрузить ----------
 function dataJSON(){
-  return JSON.stringify({app:'menu2days',v:1,date:new Date().toISOString(),data:S},null,1);
+  return JSON.stringify({app:'menu2days',v:2,date:new Date().toISOString(),data:S},null,1);
 }
 function exportData(){
   const blob=new Blob([dataJSON()],{type:'application/json'});
@@ -258,7 +273,7 @@ function applyImport(txt){
   let o;
   try{o=JSON.parse(txt)}catch(e){alert('Не удалось прочитать данные: это не резервная копия приложения');return}
   const d=(o&&o.app==='menu2days'&&o.data)?o.data:o;
-  if(!d||typeof d!=='object'||Array.isArray(d)||!['pantry','cd','menu','kcal','ci'].some(k=>k in d)){
+  if(!d||typeof d!=='object'||Array.isArray(d)||!['pantry','cd','menu','ci'].some(k=>k in d)){
     alert('Это не резервная копия приложения');return;
   }
   if(!confirm('Заменить все текущие данные загруженными?'))return;
@@ -271,7 +286,6 @@ function applyImport(txt){
     else if(typeof a==='object'){if(b&&typeof b==='object'&&!Array.isArray(b))n[k]=b}
     else if(typeof b===typeof a)n[k]=b;
   }
-  n.kcal=Math.max(1000,Math.min(4000,+n.kcal||2000));
   if(!Array.isArray(n.menu)||n.menu.length!==2||!n.menu.every(x=>x&&typeof x==='object'))n.menu=null;
   S=n;editing=null;
   if(S.menu){fixMenu();save();render()}else gen();
@@ -279,15 +293,6 @@ function applyImport(txt){
 }
 
 // ---------- расчёт ----------
-const rnd=(a,u)=>{const st=u==='pcs'?.5:5;return Math.max(st,Math.round(a/st)*st)};
-function portion(d,c){
-  const m=ingMap();let base=0;
-  for(const id in d.i)base+=d.i[id]*m[id].k;
-  const s=base>0?Math.min(2.5,Math.max(.5,S.kcal*SHARE[c]/base)):1;
-  const items={};let kc=0;
-  for(const id in d.i){const a=rnd(d.i[id]*s,m[id].u);items[id]=a;kc+=a*m[id].k}
-  return{items,kcal:Math.round(kc)};
-}
 function pick(c,used){
   const pool=DISH().filter(d=>d.c===c&&!S.off.includes(d.id));
   if(!pool.length)return null;
@@ -314,8 +319,7 @@ function totals(){
   const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),need={};
   S.menu.forEach(day=>{for(const c of 'bld'){
     const d=dm[day[c]];if(!d)continue;
-    const p=portion(d,c),n=c==='d'?2+(S.cont?1:0):2;
-    for(const id in p.items)need[id]=(need[id]||0)+p.items[id]*n;
+    for(const id in d.i)need[id]=(need[id]||0)+d.i[id]*PORT(c);
   }});
   return need;
 }
@@ -343,37 +347,34 @@ function apply(){
   S.applied=true;save();render();
 }
 function undo(){touch();save();render()}
-// следующий цикл: остатки сохраняются, меню собирается заново
+// следующий цикл: «Имеется» сохраняется, меню собирается заново
 function nextCycle(){
   S.applied=false;S.backup=null;S.snap=null;
   gen();
 }
 
 // ---------- представления ----------
-const TABS=[['menu','Меню'],['buy','Покупки'],['stock','Остатки'],['dishes','Блюда'],['ings','Продукты']];
+const TABS=[['menu','Меню'],['buy','Покупки'],['stock','Имеется'],['dishes','Блюда'],['ings','Продукты']];
 function setTab(t){tab=t;editing=null;render()}
 
 function vMenu(){
   const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),m=ingMap();
   let h=`<div class="card">
-  <label>Ккал на человека в день <input type="number" min="1000" max="4000" step="50" value="${S.kcal}" onchange="touch();S.kcal=Math.max(1000,Math.min(4000,+this.value||2000));save();render()"></label>
-  <label class="ck"><input type="checkbox" ${S.cont?'checked':''} onchange="touch();S.cont=this.checked;save();render()"> Порция в контейнер на каждом ужине (+1 человек)</label>
-  <button class="pri" onclick="gen()">Пересобрать всё меню</button>
-  <div class="sm">Распределение: завтрак 30%, ланч 20%, ужин 50%. Контейнер не входит в норму. Вкладки переключаются свайпом.</div></div>`;
+  <button class="pri" onclick="gen()" style="margin-top:0">Пересобрать всё меню</button>
+  <div class="sm">Меню на двоих на 2 дня: завтрак, ланч, ужин. На каждом ужине готовится 3-я порция в контейнер. Вкладки переключаются свайпом.</div></div>`;
   S.menu.forEach((day,di)=>{
-    let tot=0,cards='';
+    let cards='';
     for(const c of 'bld'){
       const d=dm[day[c]];
       if(!d){cards+=`<div class="meal"><b>${NAMES[c]}</b> — нет доступных блюд</div>`;continue}
-      const p=portion(d,c);tot+=p.kcal;
       cards+=`<div class="meal"><div class="row"><b>${NAMES[c]}: ${esc(d.n)}</b><button onclick="rr(${di},'${c}')">↻</button></div>
-      <div class="sm">${Object.entries(p.items).map(([id,a])=>`${esc(m[id].n)} ${f(a,m[id].u)}`).join(' · ')}</div>
-      <div class="sm">${p.kcal} ккал/чел${c==='d'?` · готовить ${S.cont?3:2} порц.`:''}</div></div>`;
+      <div class="sm">${Object.entries(d.i).map(([id,a])=>`${esc(m[id].n)} ${f(a,m[id].u)}`).join(' · ')}</div>
+      <div class="sm">на 1 порцию · готовить ${PORT(c)} порц.${c==='d'?' (2 + контейнер)':''}</div></div>`;
     }
-    h+=`<div class="card"><h3>День ${di+1} — ${tot} ккал/чел</h3>${cards}</div>`;
+    h+=`<div class="card"><h3>День ${di+1}</h3>${cards}</div>`;
   });
   h+=`<div class="card"><h3>Резервная копия данных</h3>
-  <div class="sm">Все твои настройки: меню, остатки, цены, свои и изменённые блюда и продукты, удалённые позиции. Скачай файл и загрузи его на другом устройстве или после очистки браузера.</div>
+  <div class="sm">Все твои настройки: меню, «Имеется», цены, свои и изменённые блюда и продукты, удалённые позиции. Скачай файл и загрузи его на другом устройстве или после очистки браузера.</div>
   <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px">
   <button onclick="exportData()">⬇ Скачать файл</button>
   <button onclick="copyData()">Копировать текст</button></div>
@@ -390,7 +391,7 @@ function vBuy(){
   const need=rows.filter(r=>r.packs),inCart=need.filter(r=>S.got[r.id]).length;
   const packs=rows.reduce((a,r)=>a+r.packs,0),cost=buyCost(rows);
   let h=`<div class="card"><h3>Список покупок</h3>
-  <div class="sm">Размеры упаковок и цены — ориентир Tesco, правятся во вкладке «Продукты». «Есть» берётся из остатков. Галочка — положил в корзину.</div>
+  <div class="sm">Размеры упаковок и цены — ориентир Tesco, правятся во вкладке «Продукты». «Есть» берётся из вкладки «Имеется». Галочка — положил в корзину.</div>
   <table><tr><th></th><th>Продукт</th><th>Нужно</th><th>Есть</th><th>Купить</th><th>Останется</th></tr>
   ${rows.map(r=>`<tr class="${r.packs&&S.got[r.id]?'got':''}">
   <td>${r.packs?`<input type="checkbox" ${S.got[r.id]?'checked':''} onchange="toggleGot('${r.id}',this.checked)">`:''}</td>
@@ -399,10 +400,10 @@ function vBuy(){
   <p>В корзине: <b>${inCart}</b> из <b>${need.length}</b> позиций<br>
   Упаковок к покупке: <b>${packs}</b><br>Стоимость закупки: <span class="tot">${gbp(cost)}</span></p>
   ${S.applied
-   ?`<div class="sm">Применено: остатки обновлены (куплено и израсходовано).</div>
-   <button class="pri" onclick="nextCycle()">Следующие 2 дня с этими остатками</button>
+   ?`<div class="sm">Применено: в «Имеется» записано, что осталось после покупки и готовки.</div>
+   <button class="pri" onclick="nextCycle()">Следующие 2 дня с имеющимися продуктами</button>
    <button class="dn" onclick="undo()" style="margin-top:8px">Отменить применение</button>`
-   :`<button class="pri" onclick="apply()">Купил и приготовил → обновить остатки</button>`}
+   :`<button class="pri" onclick="apply()">Купил и приготовил → обновить «Имеется»</button>`}
   </div>`;
   return h;
 }
@@ -414,11 +415,11 @@ function addSt(){
   if(!(v>0))return;
   S.pantry[id]=(S.pantry[id]||0)+v;save();render();
 }
-function clearSt(){if(confirm('Очистить все остатки?')){S.pantry={};save();render()}}
+function clearSt(){if(confirm('Очистить всё в «Имеется»?')){S.pantry={};save();render()}}
 function vStock(){
   const m=ingMap(),ent=Object.entries(S.pantry).filter(([id])=>m[id])
     .sort((a,b)=>m[a[0]].n.localeCompare(m[b[0]].n,'ru',{sensitivity:'base'}));
-  return `<div class="card"><h3>Остатки продуктов</h3>
+  return `<div class="card"><h3>Имеется</h3>
   ${ent.length?ent.map(([id,v])=>`<div class="row"><span>${esc(m[id].n)}</span><span>
   <input type="number" step="any" min="0" value="${v}" style="width:90px" onchange="setSt('${id}',this.value)"> ${U[m[id].u]}
   <button class="dn" onclick="delSt('${id}')">×</button></span></div>`).join(''):'<div class="sm">Пусто</div>'}
@@ -429,6 +430,11 @@ function vStock(){
   <button class="pri" onclick="addSt()">Добавить</button></div>`;
 }
 
+// ---------- блюда: шторки + окно добавления/правки ----------
+function toggleAcc(c){
+  openAcc[c]=!openAcc[c];
+  const el=$('#acc-'+c);if(el)el.classList.toggle('open',!!openAcc[c]);
+}
 function toggleDish(id,on){S.off=S.off.filter(x=>x!==id);if(!on)S.off.push(id);save();render()}
 function delDish(id){
   const d=DISH().find(x=>x.id===id);
@@ -437,48 +443,69 @@ function delDish(id){
   if(id[0]==='c')S.cd=S.cd.filter(x=>x.id!==id);
   else{if(!S.del.includes(id))S.del.push(id);delete S.ed[id]}
   S.off=S.off.filter(x=>x!==id);
-  if(editing===id)editing=null;
   fixMenu();
   save();render();
 }
-function restoreDishes(){
-  if(!confirm('Вернуть все удалённые встроенные блюда?'))return;
-  S.del=[];fixMenu();save();render();
+function vDishes(){
+  let h=`<div class="card">
+  <button class="pri" onclick="openForm()" style="margin-top:0;width:100%">+ Добавить блюдо</button>
+  <div class="sm" style="margin-top:6px">Нажми на приём пищи, чтобы раскрыть список. Галочка — блюдо участвует в случайной выборке. ✎ — редактировать, × — удалить. Список по алфавиту.</div></div>`;
+  for(const c of 'bld'){
+    const list=DISH().filter(d=>d.c===c);
+    h+=`<div class="card acc${openAcc[c]?' open':''}" id="acc-${c}">
+    <div class="acc-h" onclick="toggleAcc('${c}')"><b>${NAMES[c]} (${list.length})</b><span class="chev">▾</span></div>
+    <div class="acc-body"><div class="acc-in">`+list.map(d=>`<div class="row"><label class="ck"><input type="checkbox" ${S.off.includes(d.id)?'':'checked'} onchange="toggleDish('${d.id}',this.checked)">
+      <span>${esc(d.n)}${S.ed[d.id]?' <span class="sm">· изменено</span>':''}</span></label>
+      <span class="btns"><button onclick="openForm('${d.id}')">✎</button><button class="dn" onclick="delDish('${d.id}')">×</button></span></div>`).join('')+`</div></div></div>`;
+  }
+  return h;
 }
 
-// ---------- редактирование блюда ----------
-function startEdit(id){
-  if(!DISH().find(d=>d.id===id))return;
-  editing=id;tab='dishes';render();
+function openForm(id){
+  editing=id||null;
+  const d=editing?DISH().find(x=>x.id===editing):null;
+  if(editing&&!d)editing=null;
+  const canReset=editing&&editing[0]!=='c'&&S.ed[editing];
+  $('#modal').innerHTML=`<div class="ov"><div class="sheet">
+  <div class="sh"><h3 style="margin:0">${editing?'Редактировать блюдо':'Добавить блюдо'}</h3><button onclick="closeForm()">✕</button></div>
+  <datalist id="ingl">${ING().map(i=>`<option value="${esc(i.n)}">${U[i.u]}, упак. ${i.p}</option>`).join('')}</datalist>
+  <input id="dn" placeholder="Название блюда" style="width:100%;margin-bottom:6px">
+  <select id="dc"><option value="b">Завтрак</option><option value="l">Ланч</option><option value="d">Ужин</option></select>
+  <div id="dr"></div>
+  <button onclick="addRow()">+ ингредиент</button>
+  <button class="pri" onclick="saveDish()">${editing?'Сохранить изменения':'Сохранить блюдо'}</button>
+  <button onclick="closeForm()" style="margin-top:8px">Отмена</button>
+  ${canReset?`<button class="dn" onclick="resetDish('${editing}')" style="margin-top:8px">Вернуть исходное</button>`:''}
+  <div class="sm" style="margin-top:8px">Начни вводить название ингредиента: появятся продукты из библиотеки. Если выбрать готовый, его параметры подставятся сами. Нового продукта нет в списке: введи название и параметры вручную, он добавится в библиотеку. Количество — на 1 порцию. Упаковка не указана: подставится 500 г/мл или 6 шт.</div>
+  </div></div>`;
+  document.body.style.overflow='hidden';
+  if(d){
+    const m=ingMap();
+    $('#dn').value=d.n;$('#dc').value=d.c;
+    for(const iid in d.i){
+      const r=addRow(),inp=r.querySelector('.rn');
+      inp.value=m[iid].n;onName(inp);
+      r.querySelector('.ra').value=d.i[iid];
+    }
+  }else addRow();
 }
-function cancelEdit(){editing=null;render()}
+function closeForm(){
+  $('#modal').innerHTML='';
+  document.body.style.overflow='';
+  editing=null;
+}
 function resetDish(id){
   if(!confirm('Вернуть блюдо к исходному виду?'))return;
-  touch();delete S.ed[id];editing=null;fixMenu();save();render();
-}
-// форма: пустая или заполненная редактируемым блюдом
-function initForm(){
-  if(!editing){addRow();return}
-  const d=DISH().find(x=>x.id===editing);
-  if(!d){editing=null;addRow();return}
-  const m=ingMap();
-  $('#dn').value=d.n;$('#dc').value=d.c;
-  for(const id in d.i){
-    const r=addRow(),inp=r.querySelector('.rn');
-    inp.value=m[id].n;onName(inp);
-    r.querySelector('.ra').value=d.i[id];
-  }
-  $('#form').scrollIntoView({behavior:'smooth',block:'start'});
+  touch();delete S.ed[id];fixMenu();save();closeForm();render();
 }
 
-// конструктор блюда: название с подсказками из библиотеки продуктов
+// строка ингредиента: название с подсказками из библиотеки продуктов
 function addRow(){
   const d=document.createElement('div');d.className='card ir';
   d.innerHTML=`<input class="rn" list="ingl" autocomplete="off" placeholder="Название продукта (подсказки из библиотеки)" style="width:100%;margin-bottom:6px" oninput="onName(this)">
   <div class="row" style="flex-wrap:wrap;justify-content:flex-start">
   <select class="ru"><option value="g">г</option><option value="ml">мл</option><option value="pcs">шт</option></select>
   <input class="ra" type="number" min="0" step="any" placeholder="на 1 порц." style="width:95px">
-  <input class="rk" type="number" min="0" step="any" placeholder="ккал/100 (шт: на 1)" style="width:130px">
   <input class="rp" type="number" min="1" step="any" placeholder="упаковка" style="width:90px">
   <input class="rc" type="number" min="0" step="0.01" placeholder="цена упак. £" style="width:105px">
   <button onclick="this.closest('.ir').remove()">×</button></div>
@@ -490,15 +517,13 @@ function addRow(){
 function onName(inp){
   const ir=inp.closest('.ir');
   const ex=ING().find(x=>x.n.toLowerCase()===inp.value.trim().toLowerCase());
-  const u=ir.querySelector('.ru'),k=ir.querySelector('.rk'),p=ir.querySelector('.rp'),c=ir.querySelector('.rc'),h=ir.querySelector('.hint');
+  const u=ir.querySelector('.ru'),p=ir.querySelector('.rp'),c=ir.querySelector('.rc'),h=ir.querySelector('.hint');
   if(ex){
-    u.value=ex.u;
-    k.value=ex.u==='pcs'?Math.round(ex.k*10)/10:Math.round(ex.k*1000)/10;
-    p.value=ex.p;c.value=ex.c;
-    [u,k,p,c].forEach(e=>e.disabled=true);
-    h.textContent='Продукт из библиотеки: единица, ккал, упаковка и цена берутся из неё. Введи только количество.';
+    u.value=ex.u;p.value=ex.p;c.value=ex.c;
+    [u,p,c].forEach(e=>e.disabled=true);
+    h.textContent='Продукт из библиотеки: единица, упаковка и цена берутся из неё. Введи только количество.';
   }else{
-    [u,k,p,c].forEach(e=>{if(e.disabled){e.disabled=false;if(e!==u)e.value=''}});
+    [u,p,c].forEach(e=>{if(e.disabled){e.disabled=false;if(e!==u)e.value=''}});
     h.textContent='';
   }
 }
@@ -509,7 +534,6 @@ function saveDish(){
     name:r.querySelector('.rn').value.trim(),
     u:r.querySelector('.ru').value,
     a:+r.querySelector('.ra').value,
-    k:+r.querySelector('.rk').value||0,
     p:+r.querySelector('.rp').value,
     c:+r.querySelector('.rc').value||0
   })).filter(r=>r.name||r.a);
@@ -521,52 +545,25 @@ function saveDish(){
     let ex=ING().find(x=>x.n.toLowerCase()===r.name.toLowerCase());
     if(!ex){
       const p=r.p>0?r.p:(r.u==='pcs'?6:500);
-      ex={id:'x'+Date.now()+'_'+idx,n:r.name,u:r.u,p,k:r.u==='pcs'?r.k:r.k/100,c:r.c};
+      ex={id:'x'+Date.now()+'_'+idx,n:r.name,u:r.u,p,c:r.c};
       S.ci.push(ex);
     }
     i[ex.id]=(i[ex.id]||0)+r.a;
   });
-  if(editing){
+  const ed=editing;
+  if(ed){
     touch();
-    if(editing[0]==='c'){
-      const k=S.cd.findIndex(x=>x.id===editing);
-      if(k>=0)S.cd[k]={id:editing,c,n,i};
-    }else S.ed[editing]={c,n,i};
-    editing=null;
+    if(ed[0]==='c'){
+      const k=S.cd.findIndex(x=>x.id===ed);
+      if(k>=0)S.cd[k]={id:ed,c,n,i};
+    }else S.ed[ed]={c,n,i};
     fixMenu();
   }else S.cd.push({id:'c'+Date.now(),c,n,i});
-  save();render();
+  openAcc[c]=true; // раскрыть шторку, куда попало блюдо
+  save();closeForm();render();
 }
 
-function vDishes(){
-  const m=ingMap();
-  let h='';
-  for(const c of 'bld'){
-    const list=DISH().filter(d=>d.c===c);
-    h+=`<div class="card"><h3>${NAMES[c]} (${list.length})</h3>`+list.map(d=>{
-      const k=Math.round(Object.entries(d.i).reduce((a,[id,v])=>a+v*m[id].k,0));
-      return `<div class="row"><label class="ck"><input type="checkbox" ${S.off.includes(d.id)?'':'checked'} onchange="toggleDish('${d.id}',this.checked)">
-      <span>${esc(d.n)} <span class="sm">${k} ккал/порц.${S.ed[d.id]?' · изменено':''}</span></span></label>
-      <span class="btns"><button onclick="startEdit('${d.id}')">✎</button><button class="dn" onclick="delDish('${d.id}')">×</button></span></div>`}).join('')+`</div>`;
-  }
-  h+=`<div class="card sm">Галочка — участвует в случайной выборке. ✎ — редактировать блюдо. × — удалить блюдо из списка. Блюда с удалённым продуктом скрыты. Всё отсортировано по алфавиту.
-  ${S.del.length?`<div><button onclick="restoreDishes()">Вернуть удалённые (${S.del.length})</button></div>`:''}</div>`;
-  const canReset=editing&&editing[0]!=='c'&&S.ed[editing];
-  h+=`<div class="card" id="form"><h3>${editing?'Редактировать блюдо':'Добавить блюдо'}</h3>
-  <datalist id="ingl">${ING().map(i=>`<option value="${esc(i.n)}">${U[i.u]}, упак. ${i.p}</option>`).join('')}</datalist>
-  <input id="dn" placeholder="Название" style="width:100%;margin-bottom:6px">
-  <select id="dc"><option value="b">Завтрак</option><option value="l">Ланч</option><option value="d">Ужин</option></select>
-  <div id="dr"></div>
-  <button onclick="addRow()">+ ингредиент</button>
-  ${editing
-    ?`<button class="pri" onclick="saveDish()">Сохранить изменения</button>
-      <button onclick="cancelEdit()" style="margin-top:8px">Отмена</button>
-      ${canReset?`<button class="dn" onclick="resetDish('${editing}')" style="margin-top:8px">Вернуть исходное</button>`:''}`
-    :`<button class="pri" onclick="saveDish()">Сохранить блюдо</button>`}
-  <div class="sm">Начни вводить название ингредиента — появятся продукты из библиотеки. Если выбрать готовый, его параметры подставятся сами. Нового продукта нет в списке — введи название и параметры вручную, он добавится в библиотеку. Количество — на 1 порцию. Упаковка не указана — подставится 500 г/мл или 6 шт.</div></div>`;
-  return h;
-}
-
+// ---------- продукты ----------
 function setPack(id,v){v=+v;if(v>0)S.packs[id]=v;else delete S.packs[id];touch();save();render()}
 function setPrice(id,v){
   v=parseFloat(String(v).replace(',','.'));
@@ -575,9 +572,9 @@ function setPrice(id,v){
 }
 function resetPrices(){if(confirm('Вернуть все цены к стандартным?')){S.prices={};save();render()}}
 function addIng(){
-  const n=$('#in').value.trim(),u=$('#iu').value,p=+$('#ip').value,k=+$('#ik').value||0,c=+$('#ic').value||0;
+  const n=$('#in').value.trim(),u=$('#iu').value,p=+$('#ip').value,c=+$('#ic').value||0;
   if(!n||!(p>0)){alert('Нужны название и размер упаковки');return}
-  S.ci.push({id:'x'+Date.now(),n,u,p,k:u==='pcs'?k:k/100,c});save();render();
+  S.ci.push({id:'x'+Date.now(),n,u,p,c});save();render();
 }
 function delIng(id){
   const it=ingMap()[id];if(!it)return;
@@ -593,29 +590,23 @@ function delIng(id){
   delete S.pantry[id];
   fixMenu();save();render();
 }
-function restoreIngs(){
-  if(!confirm('Вернуть все удалённые встроенные продукты?'))return;
-  S.delI=[];save();render();
-}
 function vIngs(){
   const cost=buyCost(buyRows());
   return `<div class="card"><h3>Стоимость закупки</h3>
   <div class="tot">${gbp(cost)}</div>
-  <div class="sm">По текущему меню, за вычетом остатков, упаковками целиком. Детали — во вкладке «Покупки».</div></div>
+  <div class="sm">По текущему меню, за вычетом «Имеется», упаковками целиком. Детали — во вкладке «Покупки».</div></div>
   <div class="card"><h3>Продукты, упаковки и цены</h3>
   <div class="sm">Цена — за одну упаковку, £. Цены Tesco UK приблизительные: сверь с tesco.com и поправь. Пустое поле — вернуть стандартную цену. Размер упаковки задаёт округление закупки вверх. × — удалить продукт. Список по алфавиту.</div>
   <table><tr><th>Продукт</th><th>Упаковка</th><th>£</th><th></th></tr>
-  ${ING().map(i=>`<tr><td>${esc(i.n)}<div class="sm">${i.u==='pcs'?Math.round(i.k)+' ккал/шт':Math.round(i.k*100)+' ккал/100'}</div></td>
+  ${ING().map(i=>`<tr><td>${esc(i.n)}</td>
   <td><input type="number" min="1" step="any" value="${i.p}" style="width:72px" onchange="setPack('${i.id}',this.value)"> ${U[i.u]}</td>
   <td><input type="number" min="0" step="0.01" value="${i.c}" style="width:64px" onchange="setPrice('${i.id}',this.value)"></td>
   <td><button class="dn" onclick="delIng('${i.id}')">×</button></td></tr>`).join('')}</table>
-  <button onclick="resetPrices()" style="margin-top:8px">Сбросить все цены</button>
-  ${S.delI.length?`<button onclick="restoreIngs()" style="margin-top:8px">Вернуть удалённые продукты (${S.delI.length})</button>`:''}</div>
+  <button onclick="resetPrices()" style="margin-top:8px">Сбросить все цены</button></div>
   <div class="card"><h3>Добавить продукт</h3>
   <input id="in" placeholder="Название" style="width:100%;margin-bottom:6px">
   <select id="iu"><option value="g">граммы</option><option value="ml">мл</option><option value="pcs">штуки</option></select>
   <input id="ip" type="number" min="1" step="any" placeholder="Упаковка" style="width:100px">
-  <input id="ik" type="number" min="0" step="any" placeholder="Ккал/100 или /шт" style="width:140px">
   <input id="ic" type="number" min="0" step="0.01" placeholder="Цена упак. £" style="width:110px">
   <button class="pri" onclick="addIng()">Добавить</button></div>`;
 }
@@ -623,7 +614,6 @@ function vIngs(){
 function render(){
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('');
   $('#view').innerHTML={menu:vMenu,buy:vBuy,stock:vStock,dishes:vDishes,ings:vIngs}[tab]();
-  if(tab==='dishes')initForm();
   const on=$('#tabs .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
 }
 
@@ -631,7 +621,7 @@ function render(){
 let tx=0,ty=0,sw=false;
 document.addEventListener('touchstart',e=>{
   const t=e.touches[0];tx=t.clientX;ty=t.clientY;
-  sw=e.touches.length===1&&!e.target.closest('input,select,textarea,#tabs');
+  sw=e.touches.length===1&&!e.target.closest('input,select,textarea,#tabs,#modal');
 },{passive:true});
 document.addEventListener('touchend',e=>{
   if(!sw)return;sw=false;
