@@ -361,7 +361,11 @@ function vMenu(){
     }
     h+=`<div class="card"><h3>День ${di+1}</h3>${cards}</div>`;
   });
-  h+=`<div class="card"><h3>Резервная копия данных</h3>
+  // резервная копия спрятана под иконкой дискеты
+  h+=`<div class="card acc${openAcc.bk?' open':''}" id="acc-bk">
+  <div class="acc-h" onclick="toggleAcc('bk')" title="Резервная копия данных"><span style="font-size:22px">💾</span><span class="chev">▾</span></div>
+  <div class="acc-body"><div class="acc-in"><div style="padding-top:8px">
+  <h3>Резервная копия данных</h3>
   <div class="sm">Все твои настройки: меню, «Имеется», свои и изменённые блюда и продукты, удалённые позиции. Скачай файл и загрузи его на другом устройстве или после очистки браузера.</div>
   <div class="row" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px">
   <button onclick="exportData()">⬇ Скачать файл</button>
@@ -369,7 +373,8 @@ function vMenu(){
   <label style="margin-top:8px">Загрузить из файла<br><input type="file" accept=".json,application/json" onchange="importFile(this)"></label>
   <textarea id="imp" rows="3" placeholder="Или вставь сюда скопированные данные"></textarea>
   <button onclick="importText()">Загрузить из текста</button>
-  <div class="sm" style="margin-top:6px">При загрузке все текущие данные заменяются, перед этим приложение спросит подтверждение.</div></div>`;
+  <div class="sm" style="margin-top:6px">При загрузке все текущие данные заменяются, перед этим приложение спросит подтверждение.</div>
+  </div></div></div></div>`;
   return h;
 }
 
