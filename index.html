@@ -11,75 +11,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}
-<style>
-.rp{display:none}
-.il{font-size:13px;color:#777;margin:2px 0}
-.il div.ok{color:#2e7d32}
-</style>
-<script>
-// ---------- отметки: всегда дома / есть дома / куплено ----------
-const homeMap=()=>S.home||(S.home={});
-function status(id,need){
-  if(S.have[id])return 'have';
-  if(homeMap()[id]>=need-1e-9)return 'home';
-  if(S.got[id]>=need-1e-9)return 'got';
-  return '';
-}
-toggleGot=(id,on,n)=>{if(on)S.got[id]=n;else delete S.got[id];save();render()};
-function toggleHome(id,n){
-  if(n){homeMap()[id]=n;delete S.got[id]}else delete homeMap()[id];
-  save();render();
-}
-const oldGen=gen;
-gen=()=>{S.home={};oldGen()};
-
-// ---------- список покупок ----------
-vBuy=()=>{
-  const rows=plan().map(r=>({...r,st:status(r.id,r.n)}));
-  const buy=rows.filter(r=>r.st===''||r.st==='got'),home=rows.filter(r=>r.st==='home'||r.st==='have');
-  const done=buy.filter(r=>r.st==='got').length;
-  const line=r=>`<div class="row line${r.st==='got'?' got':''}">
-    <label class="ck" style="margin:0"><input type="checkbox" ${r.st==='got'?'checked':''} onchange="toggleGot('${r.id}',this.checked,${r.n})">
-    <span>${esc(r.i.n)}<div class="sm">нужно ${f(r.n,r.i.u)}</div></span></label>
-    <button onclick="toggleHome('${r.id}',${r.n})">есть дома</button></div>`;
-  let h=`<div class="card"><h3>Список покупок</h3><div class="sm">Куплено ${done} из ${buy.length}</div></div>`;
-  CATS.forEach(c=>{
-    const l=buy.filter(r=>r.i.cat===c.id);
-    if(l.length)h+=`<div class="card"><h3>${c.e} ${c.n}</h3>${l.map(line).join('')}</div>`;
-  });
-  if(home.length)h+=`<div class="card"><h3>Есть дома</h3>${home.map(r=>`<div class="row line"><span class="sm">${esc(r.i.n)}, ${f(r.n,r.i.u)}</span>
-    ${r.st==='have'?'<span class="sm">всегда</span>':`<button onclick="toggleHome('${r.id}',0)">вернуть</button>`}</div>`).join('')}</div>`;
-  return h;
-};
-
-// ---------- меню: список продуктов с галочками ----------
-const oldMenu=vMenu;
-vMenu=()=>{
-  let h=oldMenu();
-  const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),m=ingMap(),need=totals();
-  S.menu.forEach(day=>{for(const c of 'bld'){
-    const d=dm[day[c]];if(!d)continue;
-    const old=`<div class="sm">${Object.entries(d.i).map(([id,a])=>`${esc(m[id].n)} ${f(a,m[id].u)}`).join(' · ')}</div>`;
-    const list=Object.entries(d.i).map(([id,a])=>{
-      const ok=status(id,need[id])!=='';
-      return `<div class="${ok?'ok':''}">${ok?'✓':'○'} ${esc(m[id].n)} ${f(a,m[id].u)}</div>`;
-    }).join('');
-    h=h.replace(old,()=>`<div class="il">${list}</div>`);
-  }});
-  return h;
-};
-
-// ---------- продукты: без упаковок ----------
-const oldIngs=vIngs;
-vIngs=()=>oldIngs()
-  .replace(/<span class="sm">· упак\.[^<]*<\/span>/g,'')
-  .replace(/<input type="number"[^>]*setPack[^>]*>\s*<span class="sm">[^<]*<\/span>/g,'')
-  .replace(/<div class="sm" style="margin-top:6px">Число[^<]*<\/div>/,'')
-  .replace(/<input id="ip"[^>]*>/,'<input id="ip" type="hidden" value="1">')
-  .replace('то, что уже есть дома: эти продукты не попадут в список покупок','то, что есть дома всегда (масло, мука и т.п.)');
-
-render();
-</script>
 body{margin:0;font:15px/1.4 system-ui,sans-serif;background:#f4f4f2;color:#222;max-width:760px;margin:auto;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 #tabs{display:flex;position:sticky;top:0;z-index:5;background:#222;overflow-x:auto;padding-top:env(safe-area-inset-top)}
 #tabs button{flex:1;background:none;border:0;color:#bbb;padding:12px 8px;white-space:nowrap;font-size:14px}
@@ -689,5 +620,75 @@ document.addEventListener('touchend',e=>{
 
 if(!S.menu||!S.menu.length)gen();else render();
 </script>
+<style>
+.rp{display:none}
+.il{font-size:13px;color:#777;margin:2px 0}
+.il div.ok{color:#2e7d32}
+</style>
+<script>
+// ---------- отметки: всегда дома / есть дома / куплено ----------
+const homeMap=()=>S.home||(S.home={});
+function status(id,need){
+  if(S.have[id])return 'have';
+  if(homeMap()[id]>=need-1e-9)return 'home';
+  if(S.got[id]>=need-1e-9)return 'got';
+  return '';
+}
+toggleGot=(id,on,n)=>{if(on)S.got[id]=n;else delete S.got[id];save();render()};
+function toggleHome(id,n){
+  if(n){homeMap()[id]=n;delete S.got[id]}else delete homeMap()[id];
+  save();render();
+}
+const oldGen=gen;
+gen=()=>{S.home={};oldGen()};
+
+// ---------- список покупок ----------
+vBuy=()=>{
+  const rows=plan().map(r=>({...r,st:status(r.id,r.n)}));
+  const buy=rows.filter(r=>r.st===''||r.st==='got'),home=rows.filter(r=>r.st==='home'||r.st==='have');
+  const done=buy.filter(r=>r.st==='got').length;
+  const line=r=>`<div class="row line${r.st==='got'?' got':''}">
+    <label class="ck" style="margin:0"><input type="checkbox" ${r.st==='got'?'checked':''} onchange="toggleGot('${r.id}',this.checked,${r.n})">
+    <span>${esc(r.i.n)}<div class="sm">нужно ${f(r.n,r.i.u)}</div></span></label>
+    <button onclick="toggleHome('${r.id}',${r.n})">есть дома</button></div>`;
+  let h=`<div class="card"><h3>Список покупок</h3><div class="sm">Куплено ${done} из ${buy.length}</div></div>`;
+  CATS.forEach(c=>{
+    const l=buy.filter(r=>r.i.cat===c.id);
+    if(l.length)h+=`<div class="card"><h3>${c.e} ${c.n}</h3>${l.map(line).join('')}</div>`;
+  });
+  if(home.length)h+=`<div class="card"><h3>Есть дома</h3>${home.map(r=>`<div class="row line"><span class="sm">${esc(r.i.n)}, ${f(r.n,r.i.u)}</span>
+    ${r.st==='have'?'<span class="sm">всегда</span>':`<button onclick="toggleHome('${r.id}',0)">вернуть</button>`}</div>`).join('')}</div>`;
+  return h;
+};
+
+// ---------- меню: список продуктов с галочками ----------
+const oldMenu=vMenu;
+vMenu=()=>{
+  let h=oldMenu();
+  const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),m=ingMap(),need=totals();
+  S.menu.forEach(day=>{for(const c of 'bld'){
+    const d=dm[day[c]];if(!d)continue;
+    const old=`<div class="sm">${Object.entries(d.i).map(([id,a])=>`${esc(m[id].n)} ${f(a,m[id].u)}`).join(' · ')}</div>`;
+    const list=Object.entries(d.i).map(([id,a])=>{
+      const ok=status(id,need[id])!=='';
+      return `<div class="${ok?'ok':''}">${ok?'✓':'○'} ${esc(m[id].n)} ${f(a,m[id].u)}</div>`;
+    }).join('');
+    h=h.replace(old,()=>`<div class="il">${list}</div>`);
+  }});
+  return h;
+};
+
+// ---------- продукты: без упаковок ----------
+const oldIngs=vIngs;
+vIngs=()=>oldIngs()
+  .replace(/<span class="sm">· упак\.[^<]*<\/span>/g,'')
+  .replace(/<input type="number"[^>]*setPack[^>]*>\s*<span class="sm">[^<]*<\/span>/g,'')
+  .replace(/<div class="sm" style="margin-top:6px">Число[^<]*<\/div>/,'')
+  .replace(/<input id="ip"[^>]*>/,'<input id="ip" type="hidden" value="1">')
+  .replace('то, что уже есть дома: эти продукты не попадут в список покупок','то, что есть дома всегда (масло, мука и т.п.)');
+
+render();
+</script>
+
 </body>
 </html>
