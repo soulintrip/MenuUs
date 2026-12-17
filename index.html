@@ -695,6 +695,65 @@ vIngs=()=>oldIngs()
 
 render();
 </script>
+<style>
+/* ===== тёмная тема: удалить весь блок, чтобы вернуть старый вид ===== */
+:root{color-scheme:dark;--bg:#17181c;--card:#23252b;--line:#34363e;--text:#f2f2f4;--mut:#a3a6b0;--green:#5cc08a;--yellow:#f3b64b;--coral:#f0716c;--blue:#6f7fe0}
+html,body{background:var(--bg);color:var(--text)}
+#tabs{background:var(--bg);gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+#tabs button{color:var(--mut);border-radius:99px}
+#tabs button.on{background:var(--text);color:var(--bg);border:0;font-weight:600}
+#tabs button.corner{background:var(--yellow);border:0;color:#17181c}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:none}
+h3{font-size:22px;letter-spacing:-.02em;margin-bottom:10px}
+.sm,.il{color:var(--mut)}
+.meal,.line{border-color:var(--line)}
+button{background:#30323a;color:var(--text);border:0;border-radius:99px;padding:8px 14px}
+button.pri{background:var(--green);color:#10231a;font-weight:600}
+button.dn{background:var(--coral);color:#2b0d0c}
+button:disabled{opacity:.4}
+input,select,textarea{background:#1c1d22;color:var(--text);border-color:var(--line);border-radius:12px}
+input:disabled,select:disabled{background:#2b2d33;color:var(--mut)}
+input[type=checkbox]{accent-color:var(--green)}
+.il div.ok,.hint{color:var(--green)}
+.line.cart{background:#3a3d46}
+.ir{background:#1c1d22;border-color:var(--line)}
+/* плитки категорий */
+.tile{border:0;border-radius:24px;background:linear-gradient(160deg,#f6c453,#ef8a62);color:#17181c}
+.tile:nth-child(3n+2){background:linear-gradient(160deg,#f0716c,#a77bd0)}
+.tile:nth-child(3n){background:linear-gradient(160deg,#5cc08a,#6f9fe0)}
+.tile .tn,.tile .sm{color:#17181c;font-weight:600}
+.tile.edit{outline:3px solid var(--text)}
+/* блюда и окно редактирования */
+#panel,.phead,.sheet,.sh{background:var(--bg)}
+/* дни в меню */
+#view>.card h3{color:var(--yellow)}
+#view>.card:nth-of-type(3) h3{color:var(--coral)}
+</style>
+<style>
+/* ===== нижнее меню и анимации ===== */
+body{padding-top:env(safe-area-inset-top);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+#tabs{position:fixed;top:auto;bottom:0;left:0;right:0;max-width:760px;margin:auto;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));view-transition-name:nav}
+button,.tile{transition:transform .15s}
+button:active,.tile:active{transform:scale(.94)}
+input[type=checkbox]:checked{animation:pop .25s}
+@keyframes pop{50%{transform:scale(1.35)}}
+::view-transition-group(*){animation-duration:.25s}
+@media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+</style>
+<script>
+// плавная перерисовка; в старых браузерах всё работает как раньше
+(function(){
+  const base=render;
+  const draw=()=>{
+    base();
+    document.querySelectorAll('#view [onchange^="toggleCart"],#view [onclick^="toggleGot"]').forEach(el=>{
+      const id=(el.getAttribute('onchange')||el.getAttribute('onclick')).split("'")[1];
+      el.closest('.line').style.viewTransitionName='v-'+id;
+    });
+  };
+  render=()=>document.startViewTransition?document.startViewTransition(draw):draw();
+})();
+</script>
 
 </body>
 </html>
