@@ -103,6 +103,8 @@ function mkIcon(s){
 })();
 
 // ---------- данные ----------
+const IC={'veg': '<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15zM5 19 14 10"/>', 'fruit': '<path d="M12 8c-3-3-8-1-7 5 1 5 4 9 7 7 3 2 6-2 7-7 1-6-4-8-7-5zm0 0c0-3 1-4 3-5"/>', 'meat': '<path d="M13 4a7 7 0 0 1 3 12c-3 2-4 4-7 4a5 5 0 0 1-4-7c3-3 2-9 8-9z"/><circle cx="14" cy="9" r="2"/>', 'fish': '<path d="M3 12c4-7 11-7 15 0-4 7-11 7-15 0zm15 0 4-4v8zM7 11h.01"/>', 'dairy': '<path d="M9 3h6v3l2 4v11H7V10l2-4zM7 13h10"/>', 'bread': '<path d="M7 5h10a4 4 0 0 1 2 7v7H5v-7a4 4 0 0 1 2-7z"/>', 'grain': '<path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-2 2-2 2-4m4 4c0-2 2-2 2-4"/>', 'canned': '<ellipse cx="12" cy="5" rx="6" ry="2"/><path d="M6 5v14c0 3 12 3 12 0V5M6 10h12M6 16h12"/>', 'other': '<path d="M8 3h8v4H8zM8 7l-2 3v11h12V10l-2-3M6 14h12"/>', 'menu': '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4m8-4v4"/>', 'buy': '<path d="M3 4h2l2.5 11h10L20 8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>', 'ings': '<path d="M4 9h16l-2 11H6zM9 9l3-6 3 6"/>', 'dish': '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M18 21V3c-4 2-4 9 0 11"/>', 'save': '<path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6"/>'};
+const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 // категории продуктов: [id, эмодзи, название]
 const CATS=[
 ['veg','🥦','Овощи и зелень'],['fruit','🍎','Фрукты и ягоды'],['meat','🥩','Мясо и колбасы'],
@@ -345,7 +347,7 @@ function vMenu(){
   const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),m=ingMap();
   let h=`<div class="card">
   <button class="pri" onclick="gen()" style="margin-top:0">Пересобрать всё меню</button>
-  <div class="sm">Меню на двоих на 2 дня: завтрак, ланч, обед. Список блюд и их ингредиентов: кнопка 🍽 в правом верхнем углу. Вкладки переключаются свайпом.</div></div>`;
+  <div class="sm">Меню на двоих на 2 дня: завтрак, ланч, обед. Список блюд и их ингредиентов: кнопка «Блюда» в нижнем меню. Вкладки переключаются свайпом.</div></div>`;
   S.menu.forEach((day,di)=>{
     let cards='';
     for(const c of 'bld'){
@@ -359,7 +361,7 @@ function vMenu(){
   });
   // резервная копия спрятана под иконкой дискеты
   h+=`<div class="card acc${openAcc.bk?' open':''}" id="acc-bk">
-  <div class="acc-h" onclick="toggleAcc('bk')" title="Резервная копия данных"><span style="font-size:22px">💾</span><span class="chev">▾</span></div>
+  <div class="acc-h" onclick="toggleAcc('bk')" title="Резервная копия данных">${ic('save')}<span class="chev">▾</span></div>
   <div class="acc-body"><div class="acc-in"><div style="padding-top:8px">
   <h3>Резервная копия данных</h3>
   <div class="sm">Все твои настройки: меню, отметки «имеется», свои и изменённые блюда и продукты, удалённые позиции. Скачай файл и загрузи его на другом устройстве или после очистки браузера.</div>
@@ -433,13 +435,13 @@ function vIngs(){
     ${editLists?'<div class="sm hint">Режим редактирования: открой категорию, чтобы добавить или удалить продукты.</div>':''}</div>
     <div class="grid">`+CATS.map(c=>{
       const l=all.filter(x=>x.cat===c.id),n=l.filter(x=>S.have[x.id]).length;
-      return `<button class="tile${editLists?' edit':''}" onclick="openCat('${c.id}')"><span class="em">${c.e}</span><span class="tn">${c.n}</span><span class="sm">${n}/${l.length}</span></button>`;
+      return `<button class="tile${editLists?' edit':''}" onclick="openCat('${c.id}')"><span class="em">${ic(c.id)}</span><span class="tn">${c.n}</span><span class="sm">${n}/${l.length}</span></button>`;
     }).join('')+`</div>`;
     return h;
   }
   const c=CM[catView],list=all.filter(x=>x.cat===catView);
   let h=`<div class="row" style="margin-bottom:8px"><button onclick="closeCat()">← Назад</button>
-  <b style="font-size:17px">${c.e} ${c.n}</b>
+  <b style="font-size:17px">${ic(c.id)} ${c.n}</b>
   <button onclick="toggleEditLists()">${editLists?'✓ Готово':'✎'}</button></div>
   <div class="card">`;
   if(!list.length)h+='<div class="sm">Пусто</div>';
@@ -539,7 +541,7 @@ function addRow(){
   <select class="ru"><option value="g">г</option><option value="ml">мл</option><option value="pcs">шт</option></select>
   <input class="ra" type="number" min="0" step="any" placeholder="на 1 порц." style="width:95px">
   <input class="rp" type="number" min="1" step="any" placeholder="упаковка" style="width:90px">
-  <select class="rg">${CATS.map(c=>`<option value="${c.id}">${c.e} ${c.n}</option>`).join('')}</select>
+  <select class="rg">${CATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('')}</select>
   <button onclick="this.closest('.ir').remove()">×</button></div>
   <div class="sm hint"></div>`;
   d.querySelector('.rg').value='other';
@@ -596,8 +598,8 @@ function saveDish(){
 }
 
 function render(){
-  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('')
-    +`<button class="corner" onclick="openDishes()" title="Блюда">🍽</button>`;
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="setTab('${k}')">${ic(k)}<span>${l}</span></button>`).join('')
+    +`<button class="corner" onclick="openDishes()" title="Блюда">${ic('dish')}<span>Блюда</span></button>`;
   $('#view').innerHTML={menu:vMenu,buy:vBuy,ings:vIngs}[tab]();
   if(panelOpen)renderPanel();
   const on=$('#tabs .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
@@ -755,5 +757,14 @@ input[type=checkbox]:checked{animation:pop .25s}
 })();
 </script>
 
+<style>
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}
+.tile .em .ic{width:40px;height:40px}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#tabs{position:fixed;top:auto;bottom:0;left:0;right:0;max-width:760px;margin:auto;gap:4px;background:var(--card);border-radius:24px 24px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#tabs button,#tabs button.corner{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12px;border:0;border-radius:18px;background:none;color:var(--mut)}
+#tabs button.on{background:linear-gradient(160deg,#f6c453,#ef8a62);color:#17181c;font-weight:600}
+#view{padding-top:calc(10px + env(safe-area-inset-top))}
+</style>
 </body>
 </html>
