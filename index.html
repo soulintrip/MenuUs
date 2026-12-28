@@ -214,7 +214,7 @@ const PEOPLE=2; // порций на каждый приём
 // ---------- состояние ----------
 const KEY='menu_app_v1';
 // ed: правки встроенных блюд {id:{c,n,i}}; got: отметки «в корзине»; have: отметки «имеется»
-const DEF=()=>({ci:[],cd:[],ed:{},got:{},have:{},off:[],del:[],delI:[],packs:{},menu:null,hh:{},hhc:[],hhDel:[],hhGot:{}});
+const DEF=()=>({ci:[],cd:[],ed:{},got:{},have:{},off:[],del:[],delI:[],packs:{},menu:null,hh:{},hhc:[],hhDel:[],hhGot:{},days:2});
 const normCi=a=>(Array.isArray(a)?a:[]).map(x=>({id:x.id,n:x.n,u:x.u,p:x.p,cat:CM[x.cat]?x.cat:'other'}));
 let S=Object.assign(DEF(),JSON.parse(localStorage.getItem(KEY)||'{}'));
 ['kcal','cont','prices','pantry','applied','backup','snap'].forEach(k=>delete S[k]); // убрано
@@ -293,7 +293,8 @@ function applyImport(txt){
     else if(typeof b===typeof a)n[k]=b;
   }
   n.ci=normCi(n.ci);
-  if(!Array.isArray(n.menu)||n.menu.length!==2||!n.menu.every(x=>x&&typeof x==='object'))n.menu=null;
+  if(!Array.isArray(n.menu)||n.menu.length<1||n.menu.length>5||!n.menu.every(x=>x&&typeof x==='object'))n.menu=null;
+  n.days=n.menu?n.menu.length:Math.min(5,Math.max(1,Math.round(+n.days)||2));
   S=n;editing=null;catView=null;
   if(S.menu){fixMenu();save();render()}else gen();
   alert('Данные загружены');
@@ -308,11 +309,22 @@ function pick(c,used){
 }
 function gen(){
   S.got={};const used={b:[],l:[],d:[]};
-  S.menu=[0,1].map(()=>{const r={};for(const c of 'bld'){r[c]=pick(c,used[c]);used[c].push(r[c])}return r});
+  S.menu=Array.from({length:S.days},()=>newDay(used));
+  save();render();
+}
+function newDay(used){
+  const r={};for(const c of 'bld'){r[c]=pick(c,used[c]);used[c].push(r[c])}return r;
+}
+// меняем число дней: уже составленные дни и отметки о покупках не трогаем
+function setDays(n){
+  S.days=n;
+  const used={};for(const c of 'bld')used[c]=S.menu.map(x=>x[c]);
+  while(S.menu.length<n)S.menu.push(newDay(used));
+  S.menu.length=n;
   save();render();
 }
 function rr(di,c){
-  S.menu[di][c]=pick(c,[S.menu[0][c],S.menu[1][c]]);save();render();
+  S.menu[di][c]=pick(c,S.menu.map(x=>x[c]));save();render();
 }
 // заменить в меню блюда, которых больше нет или которые сменили приём пищи
 function fixMenu(){
@@ -330,12 +342,16 @@ function totals(){
   }});
   return need;
 }
+// сколько куплено через список (целыми упаковками)
+function bought(id,p){return S.got[id]?Math.ceil(S.got[id]/p-1e-9)*p:0}
+// отмеченное вручную считается достаточным; купленного должно хватать на все дни
+function enough(id,n,p){return !!S.have[id]&&(!S.got[id]||bought(id,p)>=n-1e-9)}
 // строки закупки: что нужно для меню, целыми упаковками; «имеется» не покупаем
 function plan(){
   const need=totals(),m=ingMap();
   return Object.keys(need).filter(id=>m[id]).map(id=>{
-    const i=m[id],n=need[id],have=!!S.have[id];
-    return{i,id,n,have,packs:have?0:Math.ceil(n/i.p-1e-9)};
+    const i=m[id],n=need[id],have=enough(id,n,i.p);
+    return{i,id,n,have,packs:have?0:Math.ceil((n-bought(id,i.p))/i.p-1e-9)};
   }).sort((a,b)=>byName(a.i,b.i));
 }
 
@@ -347,7 +363,8 @@ function vMenu(){
   const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),m=ingMap();
   let h=`<div class="card">
   <button class="pri" onclick="gen()" style="margin-top:0">Пересобрать всё меню</button>
-  <div class="sm">Меню на двоих на 2 дня: завтрак, ланч, обед. Список блюд и их ингредиентов: кнопка «Блюда» в нижнем меню. Вкладки переключаются свайпом.</div></div>`;
+  <div class="row" style="justify-content:flex-start;gap:6px;margin:8px 0"><span>Дней:</span>${[1,2,3,4,5].map(n=>`<button class="${n===S.days?'pri':''}" onclick="setDays(${n})">${n}</button>`).join('')}</div>
+  <div class="sm">Меню на двоих: завтрак, ланч, обед. Список блюд и их ингредиентов: кнопка «Блюда» в нижнем меню. Вкладки переключаются свайпом.</div></div>`;
   S.menu.forEach((day,di)=>{
     let cards='';
     for(const c of 'bld'){
@@ -633,7 +650,7 @@ if(!S.menu||!S.menu.length)gen();else render();
 // ---------- куплено = есть дома ----------
 let showBought=false;
 Object.keys(S.got).forEach(id=>S.have[id]=1);delete S.home;save();
-const status=id=>S.have[id]?'have':'';
+const status=(id,n)=>enough(id,n,ingMap()[id].p)?'have':'';
 toggleGot=(id,on)=>{
   if(on){S.got[id]=totals()[id]||1;S.have[id]=1}else{delete S.got[id];delete S.have[id]}
   save();render();
