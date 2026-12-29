@@ -821,5 +821,69 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #tabs button.on{background:linear-gradient(160deg,#f6c453,#ef8a62);color:#17181c;font-weight:600}
 #view{padding-top:calc(10px + env(safe-area-inset-top))}
 </style>
+<script>
+// ===== повторяющиеся ингредиенты =====
+(function(){
+  const MAIN=['veg','fruit','meat','fish','dairy','bread','grain','canned'];
+  const QUIET=['butter','rice','oats','flour']; // хватает надолго
+  S.mute=S.mute||{};S.qty=S.qty||{};
+
+  const muted=id=>id in S.mute?!!S.mute[id]:QUIET.includes(id);
+  // в каких блюдах меню встречается каждый продукт
+  function uses(){
+    const dm=Object.fromEntries(DISH().map(d=>[d.id,d])),u={};
+    S.menu.forEach(day=>{for(const c of 'bld'){
+      const d=dm[day[c]];if(!d)continue;
+      for(const id in d.i)(u[id]=u[id]||[]).push(d.n);
+    }});
+    return u;
+  }
+
+  window.addQty=(id,k)=>{S.qty[id]=Math.max(1,(S.qty[id]||1)+k);save();render()};
+  window.toggleMute=id=>{S.mute[id]=muted(id)?0:1;save();render()};
+
+  // список покупок
+  const buyBase=vBuy;
+  vBuy=()=>{
+    const u=uses(),m=ingMap();
+    return buyBase().replace(
+      /<label class="ck line( cart)?" style="margin:0">(<input[^>]*toggleCart\('([^']+)'[^>]*>)\s*<span>([\s\S]*?)<\/span><\/label>/g,
+      (all,cls,box,id,text)=>{
+        const l=u[id];
+        if(!l||l.length<2||!m[id]||!MAIN.includes(m[id].cat)||muted(id))return all;
+        const q=S.qty[id]||1,names=[...new Set(l)].map(esc).join(', ');
+        return `<div class="row line${cls||''}">
+          <label class="ck" style="margin:0;flex:1">${box}<span>${text}
+          <div class="sm" style="color:var(--yellow)">⚠️ блюд: ${l.length} · ${names}</div></span></label>
+          <span class="btns"><button onclick="addQty('${id}',-1)">−</button><b>${q}</b><button onclick="addQty('${id}',1)">+</button></span></div>`;
+      });
+  };
+
+  // Продукты → ✎ : колокольчик включает и выключает предупреждение
+  const ingsBase=vIngs;
+  vIngs=()=>{
+    const m=ingMap();
+    return ingsBase().replace(/<button class="dn" onclick="delIng\('([^']+)'\)">/g,
+      (all,id)=>m[id]&&MAIN.includes(m[id].cat)
+        ?`<button onclick="toggleMute('${id}')">${muted(id)?'🔕':'🔔'}</button>${all}`:all);
+  };
+
+  // новое меню: количество снова 1
+  const genPrev=gen;
+  gen=()=>{S.qty={};genPrev()};
+
+  // чтобы настройки колокольчиков не терялись при загрузке копии
+  const impBase=applyImport;
+  applyImport=txt=>{
+    const before=S;
+    impBase(txt);
+    if(S===before)return;
+    let d={};try{const o=JSON.parse(txt);d=o.data||o}catch(e){}
+    S.mute=d.mute||{};S.qty=d.qty||{};save();render();
+  };
+
+  render();
+})();
+</script>
 </body>
 </html>
